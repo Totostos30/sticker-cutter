@@ -135,6 +135,13 @@ async function launchers() {
   check("start.cmd умеет запасной http.server", /-m http\.server/.test(cmd));
   check("в .gitattributes CRLF для .cmd и .vbs", /\.cmd text eol=crlf/.test(gitattrs) && /\.vbs text eol=crlf/.test(gitattrs));
   check("start.cmd сохранён с CRLF", /^\uFEFF?@echo off/.test(cmd) && cmd.includes("\r\n"), "CRLF в файле");
+
+  const ps1Path = path.join(ROOT, "tools", "make-shortcuts.ps1");
+  const ps1 = fs.existsSync(ps1Path) ? fs.readFileSync(ps1Path) : null;
+  check("есть скрипт ярлыков", !!ps1 && /start\.vbs/.test(ps1) && /icon\.ico/.test(ps1));
+  check("скрипт ярлыков с BOM (Windows PowerShell читает кириллицу)", !!ps1 && ps1[0] === 0xef && ps1[1] === 0xbb && ps1[2] === 0xbf);
+  const ico = path.join(ROOT, "assets", "icon.ico");
+  check("иконка для ярлыка на месте", fs.existsSync(ico) && fs.statSync(ico).size > 1000, fs.existsSync(ico) ? fs.statSync(ico).size + " байт" : "нет");
 }
 
 async function main() {
