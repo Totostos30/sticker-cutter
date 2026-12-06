@@ -173,6 +173,7 @@ assets/fonts/              Golos Text (кириллица + латиница), �
 assets/icon.ico             иконка приложения и ярлыка (16–256 px)
 assets/icon-256.png         та же иконка в PNG
 assets/logo/kroy-icon.svg   вектор-исходник знака (вариант 27, версия reversed)
+assets/logo/kroy-mark.svg   знак без плитки — для шапки и пустого состояния
 assets/favicon.svg          фавикон: упрощённый знак для 16–32 px
 js/utils.js                мелочи
 js/store.js                настройки и прогресс в localStorage

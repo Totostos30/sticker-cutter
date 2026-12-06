@@ -345,6 +345,19 @@ async function main() {
     const lead = await cdp.evaluate("Math.round(document.querySelector('.empty-lead').getBoundingClientRect().width)");
     check("лид не шире 80 знаков", lead <= 620, lead);
     check("демо-заметка пустая", empty.note === "", JSON.stringify(empty.note));
+
+    const brand = await cdp.evaluate(`(() => {
+      const header = document.querySelector('.brand-mark');
+      const hero = document.querySelector('.empty-mark');
+      return {
+        header: header ? header.naturalWidth : 0,
+        hero: hero ? hero.naturalWidth : 0,
+        headerSize: header ? Math.round(header.getBoundingClientRect().width) : 0,
+      };
+    })()`);
+    check("знак в шапке загрузился", brand.header > 0, brand.header);
+    check("знак в пустом состоянии загрузился", brand.hero > 0, brand.hero);
+    check("знак в шапке нужного размера", brand.headerSize === 22, brand.headerSize);
     await cdp.shot("01-empty.png");
 
     const heartbeat = await cdp.evaluate(
