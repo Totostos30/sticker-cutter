@@ -1,7 +1,8 @@
 @echo off
 chcp 65001 >nul
-rem Kroy - local server for cutting stickers from comic pages.
-rem Serves only 127.0.0.1: Chrome allows folder access on this origin.
+rem Kroy - local server for cutting stickers.
+rem Serves 127.0.0.1 only: Chrome allows folder access on this origin.
+rem Silent start - start.vbs. This file shows the log in a console window.
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
 
@@ -22,7 +23,7 @@ goto :pick
 :noport
 echo.
 echo   Свободного порта рядом с %BASEPORT% нет.
-echo   Закройте лишние окна сервера и запустите start.cmd снова.
+echo   Закройте лишние окна сервера и запустите start.vbs снова.
 echo.
 pause
 goto :eof
@@ -31,7 +32,7 @@ goto :eof
 set URL=http://127.0.0.1:%PORT%/
 echo.
 echo   Крой запущен:  %URL%
-echo   Окно можно свернуть. Закрытие окна останавливает сайт.
+echo   Без активности сервер остановится через час.
 echo.
 start "" /min powershell -NoProfile -WindowStyle Hidden -Command "Start-Sleep -Seconds 2; Start-Process '%URL%'"
 
@@ -48,10 +49,20 @@ start "" "index.html"
 goto :eof
 
 :run_py
+if not exist "tools\serve.py" goto :run_py_plain
+py -3 "tools\serve.py" %PORT%
+if errorlevel 1 goto :run_py_plain
+goto :eof
+:run_py_plain
 py -3 -m http.server %PORT% --bind 127.0.0.1
 goto :eof
 
 :run_python
+if not exist "tools\serve.py" goto :run_python_plain
+python "tools\serve.py" %PORT%
+if errorlevel 1 goto :run_python_plain
+goto :eof
+:run_python_plain
 python -m http.server %PORT% --bind 127.0.0.1
 goto :eof
 

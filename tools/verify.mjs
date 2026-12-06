@@ -347,6 +347,13 @@ async function main() {
     check("демо-заметка пустая", empty.note === "", JSON.stringify(empty.note));
     await cdp.shot("01-empty.png");
 
+    const heartbeat = await cdp.evaluate(
+      "performance.getEntriesByType('resource').filter((e) => e.name.indexOf('/ping') >= 0).length"
+    );
+    check("страница отмечается на сервере (ping)", heartbeat >= 1, heartbeat);
+    const stopVisible = await cdp.evaluate("!document.getElementById('stop-server').hidden");
+    check("кнопка остановки сервера доступна", stopVisible === true, String(stopVisible));
+
     /* ---------- открытие папки с клавиатуры (Enter по кнопке) ---------- */
     await cdp.evaluate("document.getElementById('empty-pick').focus()");
     await cdp.key("Enter", "Enter", 13, "\r");

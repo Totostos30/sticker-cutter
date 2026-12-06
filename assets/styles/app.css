@@ -889,7 +889,8 @@ body[data-state="empty"] .stage-hint { opacity: 0; }
 .keys dt { display: flex; gap: 4px; flex-wrap: wrap; }
 .keys dd { font-size: 12.5px; color: var(--ink-2); }
 .dialog-note { padding: 4px 18px 10px; font-size: 11.5px; color: var(--ink-3); line-height: 1.5; }
-.dialog-foot { display: flex; justify-content: flex-end; padding: 10px 18px 16px; }
+.dialog-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 10px 18px 16px; }
+.dialog-foot .btn-quiet { margin-right: auto; }
 
 /* ------------------------------ адаптив ------------------------------ */
 

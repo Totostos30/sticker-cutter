@@ -46,6 +46,7 @@
     zoomLabel: d("zoom-label"),
     previewPlate: d("preview-plate"),
     previewList: d("preview-list"),
+    stopServer: d("stop-server"),
     radius: d("radius"),
     radiusValue: d("radius-value"),
     outlineOn: d("outline-on"),
@@ -347,6 +348,28 @@
   }
 
   /* ------------------------------ предпросмотр ------------------------------ */
+
+  /** Каждое действие продлевает жизнь серверу: раз в 25 секунд, не чаще. */
+  function startHeartbeat() {
+    if (!location.protocol.startsWith("http")) return;
+    let last = 0;
+    const ping = () => {
+      const now = Date.now();
+      if (now - last < 25000) return;
+      last = now;
+      fetch("/ping", { cache: "no-store" }).catch(() => {});
+    };
+    ping();
+    for (const name of ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"]) {
+      window.addEventListener(name, ping, { passive: true });
+    }
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        last = 0;
+        ping();
+      }
+    });
+  }
 
   function schedulePreview() {
     if (previewQueued) return;
@@ -1179,6 +1202,16 @@
     });
 
     dom.openHelp.addEventListener("click", () => dom.help.showModal());
+
+    dom.stopServer.addEventListener("click", async () => {
+      dom.help.close();
+      try {
+        await fetch("/shutdown", { method: "POST" });
+      } catch (err) {
+        /* сервер уже закрылся */
+      }
+      toast("Сервер остановлен. Чтобы вернуться, запустите start.vbs заново.", "warn", 7000);
+    });
     for (const btn of document.querySelectorAll("[data-close-dialog]")) {
       btn.addEventListener("click", () => dom.help.close());
     }
@@ -1241,6 +1274,8 @@
     autoLayout();
     window.addEventListener("resize", autoLayout);
     window.addEventListener("beforeunload", () => store.flushWork());
+    startHeartbeat();
+    dom.stopServer.hidden = !location.protocol.startsWith("http");
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => stage.draw());
     }
