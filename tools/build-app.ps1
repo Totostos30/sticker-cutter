@@ -1,58 +1,114 @@
-﻿# Крой — сборка приложения и установщика.
+﻿# Крой — сборка приложения (Rust, нативно) и архива для релиза.
 #   powershell -ExecutionPolicy Bypass -File tools\build-app.ps1
-# Результат: dist\Kroy.exe (портативное, сайт внутри) и dist\KroySetup.exe (установщик).
+# Результат: dist\Kroy.exe + dist\site\ и dist\Kroy-1.0.1-win64.zip
+# Сайт лежит рядом с exe: ничего не встраивается, поэтому антивирус не видит «упаковщик».
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $dist = Join-Path $root "dist"
-$stage = Join-Path $dist "_stage"
+$build = Join-Path $root "build"
+$app = Join-Path $build "Kroy"
+$rs = Join-Path $root "app\rs"
+$version = "1.0.1"
 
-$csc = @(
-    "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe",
-    "C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe"
-) | Where-Object { Test-Path $_ } | Select-Object -First 1
-if (-not $csc) { throw "Не найден csc.exe — нужен .NET Framework 4.x (есть в Windows 10/11)" }
-Write-Host "Компилятор: $csc"
+$rustc = (Get-Command rustc -ErrorAction SilentlyContinue).Source
+if (-not $rustc) { throw "Не найден rustc — установите Rust (rustup.rs)" }
 
-if (Test-Path $dist) { Remove-Item -Recurse -Force $dist }
-New-Item -ItemType Directory -Force -Path $stage | Out-Null
+$rc = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter rc.exe -ErrorAction SilentlyContinue |
+    Where-Object { $_.FullName -match 'x64' } | Select-Object -First 1).FullName
+if (-not $rc) { throw "Не найден rc.exe (Windows SDK)" }
 
-# --- 1. сайт в архив
+Write-Host "rustc: $rustc"
+
+# --- 1. иконка и версия
+if (Test-Path $build) { Remove-Item -Recurse -Force $build }
+New-Item -ItemType Directory -Force -Path $dist, $build, $app | Out-Null
+$iconPath = (Join-Path $root "assets\icon.ico").Replace('\', '\\')
+$rcFile = Join-Path $build "kroy.rc"
+$rcText = @"
+1 ICON "$iconPath"
+1 VERSIONINFO
+ FILEVERSION 1,0,1,0
+ PRODUCTVERSION 1,0,1,0
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS 0x40004L
+ FILETYPE 0x1L
+ FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "CompanyName", "Totostos30"
+            VALUE "FileDescription", "Крой — раскройщик стикеров"
+            VALUE "FileVersion", "$version"
+            VALUE "LegalCopyright", "MIT"
+            VALUE "OriginalFilename", "Kroy.exe"
+            VALUE "ProductName", "Крой"
+            VALUE "ProductVersion", "$version"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END
+"@
+[System.IO.File]::WriteAllText($rcFile, $rcText, (New-Object System.Text.UnicodeEncoding($false, $true)))
+$res = Join-Path $build "kroy.res"
+& $rc /nologo /fo $res $rcFile | Out-Null
+if (-not (Test-Path $res)) { throw "rc.exe не собрал ресурсы" }
+
+# --- 2. компиляция
+$exe = Join-Path $app "Kroy.exe"
+& $rustc --edition 2021 -O -C panic=abort -C strip=symbols -C "link-arg=$res" -o $exe (Join-Path $rs "main.rs")
+if ($LASTEXITCODE -ne 0) { throw "rustc завершился с ошибкой" }
+
+# --- 3. сайт рядом с exe
+$site = Join-Path $app "site"
+New-Item -ItemType Directory -Force -Path $site | Out-Null
 foreach ($item in @("index.html", "assets", "js", "samples")) {
-    Copy-Item -Path (Join-Path $root $item) -Destination $stage -Recurse -Force
+    Copy-Item -Path (Join-Path $root $item) -Destination $site -Recurse -Force
 }
-$logoDir = Join-Path $stage "assets\logo"
-if (Test-Path $logoDir) { Remove-Item -Recurse -Force $logoDir }
 
-$zip = Join-Path $dist "site.zip"
-Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip -CompressionLevel Optimal
-Write-Host ("Сайт: {0} КБ" -f [Math]::Round((Get-Item $zip).Length / 1KB))
+$readme = @"
+Крой — раскройщик стикеров
+==========================
 
-# --- 2. приложение
-$app = Join-Path $dist "Kroy.exe"
-& $csc /nologo /target:winexe /optimize+ /platform:anycpu `
-    /out:$app `
-    /win32icon:"$root\assets\icon.ico" `
-    /resource:"$zip",site.zip `
-    /r:System.dll /r:System.IO.Compression.dll `
-    "$root\app\KroyApp.cs"
-if ($LASTEXITCODE -ne 0) { throw "Не собралось приложение" }
+Запуск: двойной щелчок по Kroy.exe.
+При первом запуске приложение спросит, ставить ли ярлыки на рабочий стол и в «Пуск».
 
-# --- 3. установщик
-$setup = Join-Path $dist "KroySetup.exe"
-& $csc /nologo /target:winexe /optimize+ /platform:anycpu `
-    /out:$setup `
-    /win32icon:"$root\assets\icon.ico" `
-    /resource:"$app",app.bin `
-    /r:System.dll `
-    "$root\app\KroySetup.cs"
-if ($LASTEXITCODE -ne 0) { throw "Не собрался установщик" }
+Нужны Windows 10/11 и Chrome или Edge: они открывают окно приложения
+и дают доступ к папкам на диске.
 
-# --- 4. уборка
-Remove-Item -Force $zip
-Remove-Item -Recurse -Force $stage
+Папку site рядом с Kroy.exe удалять нельзя — в ней сам интерфейс.
+
+Управление:
+  Kroy.exe            запуск приложения
+  Kroy.exe --install  поставить ярлыки (без вопроса)
+  Kroy.exe --uninstall удалить ярлыки и запись в «Приложениях»
+  Kroy.exe --no-prompt запуск без вопроса об установке
+
+Через час без активности приложение закрывается само.
+Файлы не подписаны сертификатом: если антивирус ругается, это ложное
+срабатывание эвристики на неподписанный лаунчер. Исходники открыты:
+https://github.com/Totostos30/sticker-cutter
+"@
+[System.IO.File]::WriteAllText((Join-Path $app "ЧИТАЙ.txt"), $readme, (New-Object System.Text.UTF8Encoding($true)))
+
+# --- 4. архив для релиза и рабочие копии в dist
+$zip = Join-Path $dist "Kroy-$version-win64.zip"
+if (Test-Path $zip) { Remove-Item -Force $zip }
+Compress-Archive -Path (Join-Path $app "*") -DestinationPath $zip -CompressionLevel Optimal
+
+if (Test-Path (Join-Path $dist "site")) { Remove-Item -Recurse -Force (Join-Path $dist "site") }
+Copy-Item $exe $dist -Force
+Copy-Item $site (Join-Path $dist "site") -Recurse -Force
+
+Remove-Item -Recurse -Force $build
 
 Write-Host ""
-Write-Host ("Kroy.exe — {0} КБ, KroySetup.exe — {1} КБ" -f `
-    [Math]::Round((Get-Item $app).Length / 1KB), [Math]::Round((Get-Item $setup).Length / 1KB))
+Write-Host ("Kroy.exe — {0} КБ; архив — {1} КБ" -f `
+    [Math]::Round((Get-Item (Join-Path $dist 'Kroy.exe')).Length / 1KB), [Math]::Round((Get-Item $zip).Length / 1KB))
 Get-ChildItem $dist | Select-Object Name, @{n = "КБ"; e = { [Math]::Round($_.Length / 1KB) } } | Format-Table -AutoSize

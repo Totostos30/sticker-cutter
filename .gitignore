@@ -9,6 +9,9 @@ __pycache__/
 # отчёты внутренних аудитов
 reports/
 dist/
+build/
+app/rs/site/
+app/rs/assets.rs
 
 # скриншоты генерируются тестами; в репозитории — только основной
 shots/*
