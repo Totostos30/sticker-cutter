@@ -1,0 +1,205 @@
+/* ------------------------------------------------------------------
+   Крой — базовый слой: шрифты, токены, сброс, типографика
+   ------------------------------------------------------------------ */
+
+@font-face {
+  font-family: "Golos";
+  src: url("../fonts/golos-cyrillic.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Golos";
+  src: url("../fonts/golos-latin.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+
+:root {
+  /* Поверхности: чернила и коврик для резки */
+  --ground: #0e1112;
+  --panel: #141819;
+  --panel-2: #171c1d;
+  --raised: #1e2426;
+  --raised-hi: #2a3235;
+  --mat: #131917;
+  --mat-grid: rgba(154, 210, 184, 0.055);
+  --line: rgba(255, 255, 255, 0.075);
+  --line-strong: rgba(255, 255, 255, 0.13);
+
+  /* Текст: тёплая бумага на чернилах */
+  --ink: #efece5;
+  --ink-2: #b9bcb7;
+  --ink-3: #8b918f;
+
+  /* Акцент: целладон — единственный громкий цвет */
+  --accent: #9ad2b8;
+  --accent-hi: #aee0c8;
+  --accent-soft: rgba(154, 210, 184, 0.16);
+  --accent-ink: #0b1512;
+  --warn: #e0b57c;
+  --danger: #dc9186;
+
+  --r-1: 6px;
+  --r-2: 9px;
+  --r-3: 13px;
+  --r-pill: 999px;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 30px -18px rgba(0, 0, 0, 0.9);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* Шкала: четыре ступени в рабочем диапазоне */
+  --fs-1: 11px;
+  --fs-2: 12px;
+  --fs-3: 13.5px;
+  --fs-4: 15px;
+
+  --fs-xs: var(--fs-1);
+  --fs-s: var(--fs-2);
+  --fs-m: var(--fs-3);
+  --fs-l: var(--fs-4);
+  --fs-xl: 20px;
+  --fs-2xl: clamp(24px, 2vw, 30px);
+
+  --mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, "Liberation Mono", monospace;
+
+  --topbar-h: 62px;
+  --toolbar-h: 44px;
+  --action-h: 66px;
+  --panel-w: 296px;
+  --pages-w: 240px;
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: "Golos", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: var(--fs-m);
+  line-height: 1.45;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+svg { display: block; }
+
+a { color: inherit; text-decoration: none; }
+
+kbd {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1;
+  padding: 3px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--line-strong);
+  color: var(--ink-3);
+  background: rgba(255, 255, 255, 0.02);
+  white-space: nowrap;
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 0.92em;
+  color: var(--ink-2);
+}
+
+.mono {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  letter-spacing: -0.01em;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:focus { outline: none; }
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--r-1);
+}
+
+::selection { background: var(--accent-soft); color: var(--ink); }
+
+[hidden] { display: none !important; }
+
+@media (forced-colors: active) {
+  .switch,
+  .ratio,
+  .seg button,
+  .btn,
+  .icon-btn,
+  .folder,
+  .swatch,
+  .text,
+  .num { border: 1px solid ButtonBorder; }
+  :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+  .switch[aria-checked="true"],
+  .ratio[aria-checked="true"],
+  .seg button[aria-checked="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
+/* Тонкие скроллбары внутри панелей */
+* { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 99px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); background-clip: content-box; }
+*::-webkit-scrollbar-track { background: transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

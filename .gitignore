@@ -1,0 +1,16 @@
+# служебное и сгенерированное
+tools/.chrome/
+tools/.chrome2/
+tools/golos.css
+*.log
+
+# отчёты внутренних аудитов
+reports/
+
+# скриншоты генерируются тестами; в репозитории — только основной
+shots/*
+!shots/03-selections.png
+
+# система
+Thumbs.db
+desktop.ini

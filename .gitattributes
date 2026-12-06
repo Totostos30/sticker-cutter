@@ -1,0 +1,13 @@
+* text=auto eol=lf
+
+# start.cmd ломается на LF — в репозитории и при клоне он должен быть CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.woff2 binary
