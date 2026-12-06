@@ -170,8 +170,10 @@ index.html                 разметка экрана
 assets/styles/base.css     токены, шрифты, сброс
 assets/styles/app.css      топбар, панели, стейдж, адаптив
 assets/fonts/              Golos Text (кириллица + латиница), лицензия OFL
-assets/icon.ico             иконка ярлыка (16–256 px), собрана из favicon
+assets/icon.ico             иконка приложения и ярлыка (16–256 px)
 assets/icon-256.png         та же иконка в PNG
+assets/logo/kroy-icon.svg   вектор-исходник знака (вариант 27, версия reversed)
+assets/favicon.svg          фавикон: упрощённый знак для 16–32 px
 js/utils.js                мелочи
 js/store.js                настройки и прогресс в localStorage
 js/fs.js                   папки, сканирование, запись (File System Access API)

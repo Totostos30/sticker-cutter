@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 320" role="img"
+     aria-labelledby="t-h-full d-h-full">
+  <title id="t-h-full">Крой — горизонтальный логотип (full)</title>
+  <desc id="d-h-full">Знак слева, надпись «Крой» справа.</desc>
+  <defs>
+    <style>
+      @font-face {
+        font-family: "GolosLogo";
+        src: url("../../assets/fonts/golos-cyrillic.woff2") format("woff2");
+        font-weight: 400 900;
+        font-style: normal;
+      }
+    </style>
+  </defs>
+    <g transform="translate(24 30) scale(1.0833333333333333)">
+      <path d="M 72 20 H 168 A 52 52 0 0 1 220 72 V 156 L 156 220 H 72 A 52 52 0 0 1 20 168 V 72 A 52 52 0 0 1 72 20 Z" fill="#4D685D" opacity="0.35" transform="translate(-18 -18)"/>
+      <path d="M 72 20 H 168 A 52 52 0 0 1 220 72 V 156 L 156 220 H 72 A 52 52 0 0 1 20 168 V 72 A 52 52 0 0 1 72 20 Z" fill="#9AD2B8"/>
+      <path d="M 220 156 L 156 220 L 172 204 Z" fill="#4D685D"/>
+      <g>
+        <line x1="78" y1="86" x2="78" y2="154" stroke="#0E1112" stroke-width="22" stroke-linecap="round"/>
+        <line x1="78" y1="120" x2="160" y2="86" stroke="#0E1112" stroke-width="22" stroke-linecap="round"/>
+        <line x1="78" y1="124" x2="160" y2="158" stroke="#0E1112" stroke-width="22" stroke-linecap="round"/>
+      </g>
+    </g>
+  <text x="330" y="218" font-size="168" fill="#0E1112" text-anchor="start" font-family="GolosLogo, Segoe UI, Arial, sans-serif" font-weight="700" letter-spacing="-0.02em">Крой</text>
+</svg>

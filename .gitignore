@@ -2,6 +2,8 @@
 tools/.chrome/
 tools/.chrome2/
 tools/golos.css
+__pycache__/
+*.pyc
 *.log
 
 # отчёты внутренних аудитов
@@ -10,6 +12,17 @@ reports/
 # скриншоты генерируются тестами; в репозитории — только основной
 shots/*
 !shots/03-selections.png
+
+# черновики и генераторы, не входящие в поставку;
+# из logos/ в репозиторий идёт только выбранный пакет
+icons/
+icons2/
+logos/*
+!logos/kroy-27/
+!logos/kroy-27/**
+tools/make_icons.py
+tools/make_icons_2.py
+tools/make_logos.py
 
 # система
 Thumbs.db

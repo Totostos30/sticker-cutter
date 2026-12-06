@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img"
+     aria-labelledby="t-s-mono-light d-s-mono-light">
+  <title id="t-s-mono-light">Крой — квадратный логотип (mono-light)</title>
+  <desc id="d-s-mono-light">Знак и надпись «Крой» по центру квадрата.</desc>
+  <defs>
+    <style>
+      @font-face {
+        font-family: "GolosLogo";
+        src: url("../../assets/fonts/golos-cyrillic.woff2") format("woff2");
+        font-weight: 400 900;
+        font-style: normal;
+      }
+    </style>
+      <mask id="k-s-mono-light" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="240">
+        <rect x="0" y="0" width="240" height="240" fill="#fff"/>
+        <g>
+          <line x1="78" y1="86" x2="78" y2="154" stroke="#000" stroke-width="22" stroke-linecap="round"/>
+          <line x1="78" y1="120" x2="160" y2="86" stroke="#000" stroke-width="22" stroke-linecap="round"/>
+          <line x1="78" y1="124" x2="160" y2="158" stroke="#000" stroke-width="22" stroke-linecap="round"/>
+        </g>
+      </mask>
+  </defs>
+    <g transform="translate(136 80) scale(1.0)">
+      <path d="M 72 20 H 168 A 52 52 0 0 1 220 72 V 156 L 156 220 H 72 A 52 52 0 0 1 20 168 V 72 A 52 52 0 0 1 72 20 Z" fill="#EFECE5" opacity="0.35" transform="translate(-18 -18)"/>
+      <path d="M 72 20 H 168 A 52 52 0 0 1 220 72 V 156 L 156 220 H 72 A 52 52 0 0 1 20 168 V 72 A 52 52 0 0 1 72 20 Z" fill="#EFECE5" mask="url(#k-s-mono-light)"/>
+    </g>
+  <text x="256" y="410" font-size="92" fill="#EFECE5" text-anchor="middle" font-family="GolosLogo, Segoe UI, Arial, sans-serif" font-weight="700" letter-spacing="-0.02em">Крой</text>
+</svg>
