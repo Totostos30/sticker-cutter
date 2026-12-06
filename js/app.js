@@ -1210,7 +1210,7 @@
       } catch (err) {
         /* сервер уже закрылся */
       }
-      toast("Сервер остановлен. Чтобы вернуться, запустите start.vbs заново.", "warn", 7000);
+      toast("Остановлено. Запустите «Крой» заново, чтобы вернуться.", "warn", 7000);
     });
     for (const btn of document.querySelectorAll("[data-close-dialog]")) {
       btn.addEventListener("click", () => dom.help.close());
