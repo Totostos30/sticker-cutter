@@ -1044,7 +1044,12 @@
         case " ":
         case "Spacebar":
         case "Enter": {
-          if (isNativeControl(e)) return;
+          // Пробел — главное действие программы: он срабатывает, даже если фокус
+          // остался на кнопке настройки после клика. Иначе он «съедался» кнопкой
+          // и выглядел как «ничего не происходит». Enter оставляем кнопкам и
+          // ссылкам — им он нужен, чтобы нажаться.
+          const space = e.key === " " || e.key === "Spacebar";
+          if (!space && isNativeControl(e)) return;
           if (e.repeat) return;
           e.preventDefault();
           const page = currentPage();

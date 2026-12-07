@@ -427,6 +427,25 @@ async function main() {
     await cdp.key("ArrowLeft", "ArrowLeft", 37);
     await sleep(600);
 
+    /* ---------- пробел после клика по настройке (фокус на кнопке) ---------- */
+    const ratioBox = await cdp.evaluate(`(() => {
+      const r = document.querySelector('.ratio[data-ratio="4:5"]').getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    })()`);
+    await cdp.click(ratioBox.x, ratioBox.y);
+    await sleep(250);
+    const focused = await cdp.evaluate("document.activeElement ? document.activeElement.className : ''");
+    check("клик по настройке оставляет фокус на ней", focused === "ratio", focused);
+    const counterBefore = await cdp.evaluate("document.getElementById('counter-now').textContent");
+    await cdp.key(" ", "Space", 32, " ");
+    await sleep(700);
+    const counterAfter = await cdp.evaluate("document.getElementById('counter-now').textContent");
+    check("пробел работает с фокусом на настройке", counterAfter !== counterBefore, counterBefore + " -> " + counterAfter);
+    await cdp.evaluate("document.querySelector('.ratio[data-ratio=\"1:1\"]').click()");
+    await cdp.evaluate("document.getElementById('stage').focus()");
+    await cdp.key("ArrowLeft", "ArrowLeft", 37);
+    await sleep(600);
+
     /* ---------- выделение мышью ---------- */
     const geo = await cdp.evaluate(`(() => {
       const r = document.getElementById('stage').getBoundingClientRect();

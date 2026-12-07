@@ -9,7 +9,7 @@ $dist = Join-Path $root "dist"
 $build = Join-Path $root "build"
 $app = Join-Path $build "Kroy"
 $rs = Join-Path $root "app\rs"
-$version = "1.0.1"
+$version = "1.0.2"
 
 $rustc = (Get-Command rustc -ErrorAction SilentlyContinue).Source
 if (-not $rustc) { throw "Не найден rustc — установите Rust (rustup.rs)" }
@@ -28,8 +28,8 @@ $rcFile = Join-Path $build "kroy.rc"
 $rcText = @"
 1 ICON "$iconPath"
 1 VERSIONINFO
- FILEVERSION 1,0,1,0
- PRODUCTVERSION 1,0,1,0
+ FILEVERSION 1,0,2,0
+ PRODUCTVERSION 1,0,2,0
  FILEFLAGSMASK 0x3fL
  FILEFLAGS 0x0L
  FILEOS 0x40004L
@@ -62,7 +62,7 @@ if (-not (Test-Path $res)) { throw "rc.exe не собрал ресурсы" }
 
 # --- 2. компиляция
 $exe = Join-Path $app "Kroy.exe"
-& $rustc --edition 2021 -O -C panic=abort -C strip=symbols -C "link-arg=$res" -o $exe (Join-Path $rs "main.rs")
+& $rustc --edition 2021 -O -C panic=abort -C strip=symbols -C debuginfo=0 -C "link-arg=$res" -o $exe (Join-Path $rs "main.rs")
 if ($LASTEXITCODE -ne 0) { throw "rustc завершился с ошибкой" }
 
 # --- 3. сайт рядом с exe
@@ -96,6 +96,29 @@ $readme = @"
 https://github.com/Totostos30/sticker-cutter
 "@
 [System.IO.File]::WriteAllText((Join-Path $app "ЧИТАЙ.txt"), $readme, (New-Object System.Text.UTF8Encoding($true)))
+
+Remove-Item (Join-Path $app "*.pdb") -ErrorAction SilentlyContinue
+
+# --- 3б. версия и установщик внутри архива
+[System.IO.File]::WriteAllText((Join-Path $app "version.txt"), $version, (New-Object System.Text.UTF8Encoding($false)))
+
+$installerLines = @(
+    '@echo off',
+    'chcp 65001 >nul',
+    'cd /d "%~dp0"',
+    'echo.',
+    "echo   Крой - раскройщик стикеров, версия $version",
+    'echo.',
+    'echo   Ставлю или обновляю приложение...',
+    'echo.',
+    '"%~dp0Kroy.exe" --install',
+    'if errorlevel 1 (',
+    '  echo.',
+    '  echo   Не удалось. Если окно "Крой" открыто, закройте его и запустите файл снова.',
+    '  pause',
+    ')'
+)
+[System.IO.File]::WriteAllText((Join-Path $app "Установить.cmd"), (($installerLines -join "`n") -replace "`n", "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
 
 # --- 4. архив для релиза и рабочие копии в dist
 $zip = Join-Path $dist "Kroy-$version-win64.zip"

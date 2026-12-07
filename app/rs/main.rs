@@ -18,7 +18,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 const APP_NAME: &str = "Крой";
-const VERSION: &str = "1.0.1";
+const VERSION: &str = "1.0.2";
 const FIRST_PORT: u16 = 15873;
 const PORT_TRIES: u16 = 20;
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -422,6 +422,35 @@ fn install_dir() -> PathBuf {
     local_app_data().join("Programs").join("Kroy")
 }
 
+/// Просит работающее приложение закрыться, иначе файл занят и обновление не скопируется.
+fn stop_running() {
+    let port = fs::read_to_string(port_file())
+        .ok()
+        .and_then(|t| t.trim().parse::<u16>().ok());
+    if let Some(port) = port {
+        if let Ok(mut stream) = TcpStream::connect(("127.0.0.1", port)) {
+            let _ = stream.write_all(
+                b"POST /shutdown HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+            );
+            let _ = stream.flush();
+        }
+    }
+    // даём процессу закрыться и отпустить exe
+    for _ in 0..12 {
+        thread::sleep(Duration::from_millis(250));
+        if !port_file().exists() {
+            break;
+        }
+    }
+}
+
+fn read_version(dir: &Path) -> Option<String> {
+    fs::read_to_string(dir.join("version.txt"))
+        .ok()
+        .map(|text| text.trim().to_string())
+        .filter(|text| !text.is_empty())
+}
+
 fn install(quiet: bool) {
     let current = match std::env::current_exe() {
         Ok(path) => path,
@@ -430,7 +459,13 @@ fn install(quiet: bool) {
     let dir = install_dir();
     let target = dir.join("Kroy.exe");
 
+    let previous = read_version(&dir);
+
     if canonical(&current) != canonical(&target) {
+        if target.is_file() {
+            stop_running();
+        }
+
         if let Err(err) = fs::create_dir_all(&dir) {
             say(&format!("Не удалось создать папку {}: {}", dir.display(), err), APP_NAME, MB_ICONERROR);
             return;
@@ -461,17 +496,39 @@ fn install(quiet: bool) {
     registry(&target, &dir);
 
     if !quiet {
-        say(
-            "Крой установлен.\n\nЯрлык — на рабочем столе и в меню «Пуск».\nУдалить можно в «Приложения и возможности» → «Крой».",
-            &format!("Установка «{}»", APP_NAME),
-            MB_ICONINFO,
-        );
+        let title = format!("«{}» — установка", APP_NAME);
+        let text = match previous {
+            Some(old) if old != VERSION => format!(
+                "Обновлено: {} → {}.\n\nЯрлыки и настройки на месте, доступы к папкам сохранены.",
+                old, VERSION
+            ),
+            _ => format!(
+                "{} {} установлен.\n\nЯрлык — на рабочем столе и в меню «Пуск».\nУдалить можно в «Приложения и возможности» → «Крой».",
+                APP_NAME, VERSION
+            ),
+        };
+        say(&text, &title, MB_ICONINFO);
     }
 
     let _ = Command::new(&target).spawn();
 }
 
 /// Копирует приложение вместе с папкой site.
+/// Копирует файл, повторяя попытки: закрывающийся exe отпускает файл не сразу.
+fn copy_retry(from: &Path, to: &Path) -> std::io::Result<()> {
+    let mut last: Option<std::io::Error> = None;
+    for _ in 0..30 {
+        match fs::copy(from, to) {
+            Ok(_) => return Ok(()),
+            Err(err) => {
+                last = Some(err);
+                thread::sleep(Duration::from_millis(200));
+            }
+        }
+    }
+    Err(last.unwrap_or_else(|| std::io::Error::new(std::io::ErrorKind::Other, "копирование не удалось")))
+}
+
 fn copy_folder(from: &Path, to: &Path) -> std::io::Result<()> {
     fs::create_dir_all(to)?;
     for entry in fs::read_dir(from)? {
@@ -483,8 +540,15 @@ fn copy_folder(from: &Path, to: &Path) -> std::io::Result<()> {
             if name.to_string_lossy().eq_ignore_ascii_case("site") {
                 copy_tree(&source, &dest)?;
             }
-        } else if source.extension().map(|e| e.eq_ignore_ascii_case("exe")).unwrap_or(false) {
-            let _ = fs::copy(&source, to.join("Kroy.exe"));
+        } else {
+            let name_lower = name.to_string_lossy().to_lowercase();
+            let keep = name_lower.ends_with(".exe")
+                || name_lower == "version.txt"
+                || name_lower == "читай.txt";
+            if keep {
+                let target_name = if name_lower.ends_with(".exe") { "Kroy.exe".to_string() } else { name.to_string_lossy().to_string() };
+                copy_retry(&source, &to.join(target_name))?;
+            }
         }
     }
     Ok(())
@@ -498,7 +562,7 @@ fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
         if entry.path().is_dir() {
             copy_tree(&entry.path(), &target)?;
         } else {
-            fs::copy(entry.path(), &target)?;
+            copy_retry(&entry.path(), &target)?;
         }
     }
     Ok(())
